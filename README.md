@@ -51,14 +51,19 @@ MovieLens (100k)
 All metrics are computed on per-user ranked recommendation lists:
 
 Metric      Description
+
 Hit@10	    Whether any test movie appears in top-10
+
 Recall@10	Fraction of user’s test items retrieved
+
 NDCG@10	    Ranking quality (position-sensitive)
 
 ## Model Performance
 
 Hit@10:    0.5311
+
 Recall@10: 0.0638
+
 NDCG@10:   0.1219
 
 ## How Recommendations Work
