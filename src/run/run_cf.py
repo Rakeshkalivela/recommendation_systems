@@ -5,19 +5,27 @@ from src.data.splitter import time_based_split
 from src.models.knn_item import ItemKNN
 from src.recommend.evaluation import evaluate_cf
 
+from src.config import (
+    DATA_DIR,
+    MIN_RATINGS_PER_MOIVE,
+    KNN_K,
+    KNN_METRIC,
+    TRAIN_RATIO
+)
+
 
 def main():
     print("Loading data...")
-    movies, ratings, tags, links = load_movielens("data")
+    movies, ratings, tags, links = load_movielens(DATA_DIR)
 
-    print("🧹 Filtering cold-start movies...")
-    ratings = remove_cold_start_movies(ratings)
+    print("Filtering cold-start movies...")
+    ratings = remove_cold_start_movies(ratings, MIN_RATINGS_PER_MOIVE)
 
     print("Splitting train/test...")
-    train_data, test_data = time_based_split(ratings)
+    train_data, test_data = time_based_split(ratings, train_size = TRAIN_RATIO)
 
-    print("🔧 Training Item-based KNN CF...")
-    knn = ItemKNN(k=20, metric='cosine')
+    print("Training Item-based KNN CF...")
+    knn = ItemKNN(k = KNN_K, metric = KNN_METRIC)
     knn.build_interaction_matrix(train_data)
     knn.fit()
 
