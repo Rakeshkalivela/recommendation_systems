@@ -10,7 +10,7 @@ from src.config import (
     MIN_RATINGS_PER_MOIVE,
     KNN_K,
     KNN_METRIC,
-    TRAIN_RATIO
+    TRAIN_SPLIT_RATIO
 )
 
 
@@ -22,7 +22,7 @@ def main():
     ratings = remove_cold_start_movies(ratings, MIN_RATINGS_PER_MOIVE)
 
     print("Splitting train/test...")
-    train_data, test_data = time_based_split(ratings, train_size = TRAIN_RATIO)
+    train_data, test_data = time_based_split(ratings, train_size = TRAIN_SPLIT_RATIO)
 
     print("Training Item-based KNN CF...")
     knn = ItemKNN(k = KNN_K, metric = KNN_METRIC)
