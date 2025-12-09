@@ -2,7 +2,7 @@ from src.data.loader import load_movielens
 from src.data.filtering import remove_cold_start_movies
 from src.data.splitter import time_based_split
 from src.models.mf import MatrixFactorization
-from src.recommend.evaluation import evaluate_cf
+from src.evaluation.evaluator import evaluate
 
 def main():
     movies, ratings, tags, links = load_movielens("data")
@@ -13,7 +13,7 @@ def main():
     mf.build_interaction_matrix(train)
     mf.fit()
 
-    evaluate_cf(mf, test, mf.user_to_idx)
+    evaluate(mf, test, mf.user_to_idx)
 
 if __name__ == "__main__":
     main()

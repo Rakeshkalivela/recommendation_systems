@@ -3,7 +3,7 @@ from src.data.filtering import remove_cold_start_movies
 from src.data.splitter import time_based_split
 
 from src.models.knn_item import ItemKNN
-from src.recommend.evaluation import evaluate_cf
+from src.evaluation.evaluator import evaluate
 
 from src.config import (
     DATA_DIR,
@@ -30,7 +30,7 @@ def main():
     knn.fit()
 
     print("Evaluating CF model...")
-    evaluate_cf(knn, test_data, knn.user_to_idx)
+    evaluate(knn, test_data, knn.user_to_idx)
 
     print("CF run complete!")
 

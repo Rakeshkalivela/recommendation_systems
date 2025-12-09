@@ -1,5 +1,5 @@
 import numpy as np
-from scipy.sparse import csr_matrix
+from src.data.interaction_matrix import build_csr_matrix
 
 class MatrixFactorization:
     """
@@ -15,29 +15,14 @@ class MatrixFactorization:
         self.n_epochs = n_epochs
         self.seed = seed
 
-        self.user_to_idx = {}
-        self.item_to_idx = {}
-        self.idx_to_user = {}
-        self.idx_to_item = {}
-
-    # Sparse matrix
-
     def build_interaction_matrix(self, ratings):
-        users = ratings["userId"].unique()
-        items = ratings["movieId"].unique()
 
-        self.user_to_idx = {u: idx for idx, u in enumerate(users)}
-        self.item_to_idx = {i: idx for idx, i in enumerate(items)}
-        self.idx_to_user = {idx: u for u, idx in self.user_to_idx.items()}
-        self.idx_to_item = {idx: i for i, idx in self.item_to_idx.items()}
+        self.R, mappings = build_csr_matrix(ratings)
 
-        row_idx = ratings["userId"].map(self.user_to_idx)
-        col_idx = ratings["movieId"].map(self.item_to_idx)
-        data = ratings["rating"].values
-
-        self.R = csr_matrix((data, (row_idx, col_idx)),
-                            shape=(len(users), len(items)))
-        
+        self.user_to_idx = mappings["user_to_idx"]
+        self.item_to_idx = mappings["item_to_idx"]
+        self.idx_to_user = mappings["idx_to_users"]
+        self.idx_to_item = mappings["idx_to_items"]
 
     def initialize_parameters(self):
         np.random.seed(self.seed)
@@ -47,6 +32,8 @@ class MatrixFactorization:
         self.global_mean = self.R.data.mean()
         self.user_bias = np.zeros(n_users)
         self.item_bias = np.zeros(n_items)
+
+        # Latent factors
         self.P = 0.1 * np.random.randn(n_users, self.n_factors)
         self.Q = 0.1 * np.random.randn(n_items, self.n_factors)
 
@@ -57,8 +44,11 @@ class MatrixFactorization:
 
         for epoch in range(self.n_epochs):
             epoch_loss = 0
+            lr = self.lr/(1 + 0.1 * epoch)
 
-            for idx in range(len(ratings)):
+            perm = np.random.permutation(len(ratings))
+
+            for idx in perm:
                 u = rows[idx]
                 i = cols[idx]
                 r_ui = ratings[idx]
@@ -68,15 +58,15 @@ class MatrixFactorization:
                 epoch_loss += err**2
 
                 # update bias
-                self.user_bias [u] += self.lr * (err - self.reg * self.user_bias[u])
-                self.item_bias [i] += self.lr * (err - self.reg * self.item_bias[i])
+                self.user_bias [u] += lr * (err - self.reg * self.user_bias[u])
+                self.item_bias [i] += lr * (err - self.reg * self.item_bias[i])
 
                 # update latent factors
                 p_u = self.P[u]
                 q_i = self.Q[i]
 
-                self.P[u] += self.lr * (err * q_i - self.reg * p_u)
-                self.Q[i] += self.lr * (err * p_u - self.reg * q_i)
+                self.P[u] += lr * (err * q_i - self.reg * p_u)
+                self.Q[i] += lr * (err * p_u - self.reg * q_i)
 
             rmse = np.sqrt(epoch_loss / len(ratings))
             print(f"Epoch {epoch+1}/{self.n_epochs} - RMSE: {rmse:.4f}")
@@ -94,12 +84,10 @@ class MatrixFactorization:
             return self.global_mean
         
         return self.predict_idx(self.user_to_idx[user_id],
-                                self.item_to_idx[item_id])
+                                self.item_to_idx[item_id]
+                                )
     
-    def recommend(self, user_id, k = 10, top_k = None):
-
-        if top_k is not None:
-            k = top_k
+    def recommend(self, user_id, top_k = 10):
         
         if user_id not in self.user_to_idx:
             return[]
@@ -110,15 +98,15 @@ class MatrixFactorization:
         rated_mask = user_row > 0
 
         scores = (
-            self.global_mean + self.user_bias[u_idx] + self.item_bias + self.Q @ self.P[u_idx]
+            self.global_mean
+            + self.user_bias[u_idx]
+            + self.item_bias
+            + self.Q @ self.P[u_idx]
         )
         
         scores[rated_mask] = -np.inf
 
-        topk_idx = np.argpartition(scores, -k)[-k:]
+        topk_idx = np.argpartition(scores, -top_k)[-top_k:]
         topk_idx = topk_idx[np.argsort(scores[topk_idx])[::-1]]
 
         return [self.idx_to_item[i] for i in topk_idx]
-
-
-
